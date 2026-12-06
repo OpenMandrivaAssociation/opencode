@@ -553,11 +553,13 @@ test -f packages/process-daemon/target/release/opencode-pty
 
 cd packages/cli
 # TUI/CLI only. A second pass embeds packages/app/dist (opencode-web).
-bun --bun ./script/build.ts --single --skip-install --skip-web-ui
+# --skip-ripgrep: no network in the build, and the upstream musl binary
+# is not embedded. Both CLIs use rg from PATH.
+bun --bun ./script/build.ts --single --skip-install --skip-web-ui --skip-ripgrep
 mkdir -p ../../dist-tui
 cp -a dist/cli-*/bin/opencode ../../dist-tui/opencode
 bun --bun ./script/schema.ts "$PWD/schema.json"
-bun --bun ./script/build.ts --single --skip-install
+bun --bun ./script/build.ts --single --skip-install --skip-ripgrep
 mkdir -p ../../dist-web
 cp -a dist/cli-*/bin/opencode ../../dist-web/opencode
 cd -
