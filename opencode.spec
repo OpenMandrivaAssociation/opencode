@@ -55,7 +55,7 @@
 %endif
 
 Name:		opencode
-Version:	2.4.5
+Version:	2.4.6
 Release:	1
 Summary:	Open-source AI coding agent
 Group:		Development/Other
@@ -203,13 +203,13 @@ p = Path("packages/cli/script/opencode-pty.ts")
 text = p.read_text()
 old = """  const source = local
     ? path.resolve(local)
-    : pty.resolve(`${name}/bin/${target.platform === "win32" ? "opencode-pty.exe" : "opencode-pty"}`)
+    : (signed ?? pty.resolve(`${name}/bin/${target.platform === "win32" ? "opencode-pty.exe" : "opencode-pty"}`))
 """
 new = """  let source: string
   try {
     source = local
       ? path.resolve(local)
-      : pty.resolve(`${name}/bin/${target.platform === "win32" ? "opencode-pty.exe" : "opencode-pty"}`)
+      : (signed ?? pty.resolve(`${name}/bin/${target.platform === "win32" ? "opencode-pty.exe" : "opencode-pty"}`))
   } catch (error) {
     console.warn(`opencode-pty native binary unavailable (${name}): ${error}`)
     return undefined

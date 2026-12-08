@@ -1,8 +1,8 @@
 sources:
   fff-0.10.5-with-vendor.tar.xz: 9cdad6ba96570a4f19e9817ecd97bbeb182f1208
   opencode-vite-natives.tar.xz: dc996243976c131db3d356d9e42a1ddc9405f8e3
-  opencode-pty-vendor.tar.xz: 6299c3c84e2ff3b42518c449066728db7bb2ed11
-  opencode-2.4.5.tar.gz: 5ee6779a283a99ab9327c0fde3a05163fd6de717
-  opencode-2.4.5-node_modules.tar.xz: 289825b44678bd0f1d8adc93ce1702fe5d79d0fe
-  models-dev-api.json: 3e99f7d1f31937b457d829c396a965248b86756c
   opentui-zig-0.9.13.tar.xz: 600d00efd422256b22431a7746af2abeda18a55e
+  opencode-2.4.6.tar.gz: 45180a4b987f3432ab44d2885f0cdb63d9e39cbd
+  opencode-2.4.6-node_modules.tar.xz: f03c7c19a96a8dc9bce9848a7d204954da1fd1c2
+  models-dev-api.json: d30b40b871031fc52f0d7fed52bb48926f1f090f
+  opencode-pty-vendor.tar.xz: 7d24c47e532f4399f3f4d08cdff99f31ea8125fd
