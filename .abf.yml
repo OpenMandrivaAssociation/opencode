@@ -3,6 +3,6 @@ sources:
   opencode-vite-natives.tar.xz: dc996243976c131db3d356d9e42a1ddc9405f8e3
   opentui-zig-0.9.13.tar.xz: 600d00efd422256b22431a7746af2abeda18a55e
   opencode-pty-vendor.tar.xz: 7d24c47e532f4399f3f4d08cdff99f31ea8125fd
-  opencode-2.5.0.tar.gz: 36e4893cae2df431af408f881960ca93c55a96ce
-  opencode-2.5.0-node_modules.tar.xz: a4989ce8fb02d026ae6388744acd0b4f42f7a172
-  models-dev-api.json: 0ab6ff5191d3d88aa8859d1d4a30f034ea6bfc36
+  opencode-2.5.1.tar.gz: 606d5def9488255c87e32e24f1cd5657356c9b8a
+  opencode-2.5.1-node_modules.tar.xz: 7be2d65665f2054d0037759e770fca48a6ec1acd
+  models-dev-api.json: 227057a456d243767a1145ced610fa425c90111d

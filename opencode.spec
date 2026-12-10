@@ -55,7 +55,7 @@
 %endif
 
 Name:		opencode
-Version:	2.5.0
+Version:	2.5.1
 Release:	1
 Summary:	Open-source AI coding agent
 Group:		Development/Other
