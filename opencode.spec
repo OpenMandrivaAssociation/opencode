@@ -87,7 +87,6 @@ Patch0:	opencode-2.2.6-libghostty-1.0.patch
 
 BuildRequires:	bun
 BuildRequires:	nodejs
-BuildRequires:	clang
 BuildRequires:	libstdc++-devel
 BuildRequires:	zig
 BuildRequires:	rust
