@@ -5,26 +5,30 @@
 # WebAssembly modules those packages import.
 #
 # Depends on bun, which is the hard package — see ../bun/bun.spec.
-# Cooker bun is 1.4.0; upstream asks for bun@1.4.4. %%prep relaxes that
-# check the same way nix does.
+# Cooker bun is 1.4.2; upstream asks for bun@1.4.4. %%prep relaxes that
+# check the same way nix does. 1.4.2 does not satisfy ^1.4.4.
 #
-# Main package is the TUI/CLI. opencode-web is the same CLI with the
-# Vite web frontend embedded (offline `opencode web`). Desktop/Electron
-# is out of scope.
+# Main package is the TUI/CLI. 2.6.0 moved the browser UI off Electron
+# onto the Rune runtime (packages/desktop, wasm32). That bundle is left
+# out, the same choice as nix --skip-web-ui. opencode-web is this same
+# headless binary under a second name. `opencode serve` is the local
+# API. Desktop is out of scope.
 #
 # opencode-pty (persistent terminals) links the system libghostty-vt
-# 1.0, the same library kwi uses. Upstream build.rs fetches a Zig 0.16
-# revision and builds a static archive. Patch0 links with pkg-config
-# instead and matches the 1.0 ABI. The CLI looks for `opencode-pty` on
-# PATH. Ordinary PTYs use bun-pty.
+# (1.0 ABI; cooker ships 1.1), the same library kwi uses. Upstream
+# build.rs fetches a Zig revision and builds a static archive. Patch0
+# links with pkg-config instead and matches the 1.0 ABI. The CLI looks
+# for `opencode-pty` on PATH. Ordinary PTYs use bun-pty.
 #
 # First time, on a networked machine (after bun is installed):
 #   ./vendor-sources.sh
 #   abb store opencode-VERSION.tar.gz opencode-VERSION-node_modules.tar.xz \
-#     models-dev-api.json opentui-zig-0.9.13.tar.xz \
-#     fff-0.10.5-with-vendor.tar.xz opencode-vite-natives.tar.xz \
+#     models-dev-api.json opentui-zig-0.9.18.tar.xz \
+#     fff-0.10.5-with-vendor.tar.xz \
 #     opencode-pty-vendor.tar.xz
 # Remove a replaced key from .abf.yml before abb store reuses its name.
+# vendor-sources.sh does not regenerate OpenTUI or fff. Pack OpenTUI
+# from the @opentui/core tag with its zig-deps extracted (Source3).
 
 # bun --compile emits a standalone binary; there is no debugsource.
 %define debug_package %{nil}
@@ -55,7 +59,7 @@
 %endif
 
 Name:		opencode
-Version:	2.5.1
+Version:	2.6.4
 Release:	1
 Summary:	Open-source AI coding agent
 Group:		Development/Other
@@ -68,21 +72,18 @@ Source1:	opencode-%{version}-node_modules.tar.xz
 # Trimmed models catalog from packages/core/script/update-models-snapshot.ts
 # (https://models.opencode.ai). Fetched at vendor time, not build time.
 Source2:	models-dev-api.json
-# OpenTUI 0.9.13 Zig core (upstream minimum Zig 0.17.1). yoga, uucode
+# OpenTUI 0.9.18 Zig core (upstream minimum Zig 0.17.1). yoga, uucode
 # and ghostty are vendored from upstream zig-deps; no prebuilt libopentui.
 # build.zig skips Zig's broken amxtf32intrin.h, compiles Yoga with
 # the system c++, and skips Zig's static libc++ on Linux.
-Source3:	opentui-zig-0.9.13.tar.xz
+Source3:	opentui-zig-0.9.18.tar.xz
 # fff 0.10.5 crate sources + cargo-vendor (no rust-toolchain, no Windows import libs)
 Source4:	fff-0.10.5-with-vendor.tar.xz
-# Rolldown 1.2.5 / Rollup 4.62.4 / lightningcss 1.33.0 and 1.32.0 /
-# tailwind oxide 4.3.3 sources + cargo vendor. Compiled in %%build for
-# the embedded web UI. Vite 8 bundles with Rolldown. vite-plugin-pwa's
-# workbox-build loads Rollup. Vite loads lightningcss 1.33.
-# @tailwindcss/node loads 1.32.
-Source5:	opencode-vite-natives.tar.xz
-# Rust crates for packages/process-daemon. Not Ghostty source.
-Source6:	opencode-pty-vendor.tar.xz
+# Rust crates for packages/process-daemon (0.6.1). Not Ghostty source.
+# lightningcss, rolldown, and tailwind oxide are not in the CLI install
+# that bun --compile loads. Vite 7 devDependencies (rollup 4.62.4,
+# lightningcss 1.33.0) stay JS-only in node_modules.
+Source5:	opencode-pty-vendor.tar.xz
 Patch0:	opencode-2.2.6-libghostty-1.0.patch
 
 BuildRequires:	bun
@@ -94,8 +95,6 @@ BuildRequires:	cargo
 BuildRequires:	python
 BuildRequires:	git
 BuildRequires:	make
-# Rolldown and Rollup build mimalloc with the cmake crate.
-BuildRequires:	cmake
 # opencode-pty. The devel package requires pkg-config and libghostty-vt.
 BuildRequires:	pkgconfig(libghostty-vt) >= 1.0
 
@@ -114,16 +113,16 @@ OpenCode is an open-source AI coding agent. It talks to any LLM provider
 (or a local model) and edits a project from a terminal UI.
 
 This package builds the official bun-compiled CLI from source. The TUI
-library (OpenTUI), the file finder (fff) and the web UI's Rolldown,
-Rollup, lightningcss and Tailwind natives are compiled here against the
-host libc. It does not ship prebuilt npm ELF or .node files.
+library (OpenTUI) and the file finder (fff) are compiled here against
+the host libc. @parcel/watcher is rebuilt from its vendored C++ sources.
+Prebuilt npm ELF and .node files are left out of the package.
 
-The web frontend is not embedded here: `opencode web` proxies to
-https://app.opencode.ai. For an offline UI, install opencode-web.
-Persistent terminals use opencode-pty.
+The Rune browser UI ships with the desktop app, which is out of scope.
+`opencode serve` starts the local API. Persistent terminals use
+opencode-pty.
 
 %package web
-Summary:	OpenCode CLI with embedded web frontend
+Summary:	OpenCode headless CLI (opencode-web)
 Group:		Development/Other
 Requires:	rg
 Requires:	git
@@ -131,12 +130,13 @@ Requires:	fzf
 Requires:	%{name}-pty = %{EVRD}
 
 %description web
-Same OpenCode CLI as the main package, but the Vite web frontend is
-compiled in. `opencode-web web` serves that UI locally and does not
-need https://app.opencode.ai.
+The opencode-web binary is the same headless CLI as the main package,
+kept so existing callers of this name still work. 2.6 moved the browser
+UI onto the Rune desktop runtime. That wasm bundle is out of scope
+here, so `opencode-web serve` starts the local API.
 
-This is a standalone bun --compile binary. It does not require the
-opencode package. Persistent terminals use opencode-pty.
+This is a standalone bun --compile binary. Persistent terminals use
+opencode-pty.
 
 %package pty
 Summary:	Persistent terminal daemon for OpenCode
@@ -144,14 +144,14 @@ Group:		Development/Other
 
 %description pty
 opencode-pty keeps OpenCode terminals alive across client reconnects.
-It links the system libghostty-vt 1.0, the same library kwi uses.
+It links the system libghostty-vt (1.0 ABI), the same library kwi uses.
 The OpenCode CLIs exec `opencode-pty` from PATH.
 
 %prep
 %autosetup -p1 -n opencode-%{version}
 
-# Relax the bun version pin. Cooker bun is 1.4.0; upstream package.json
-# asks for bun@1.4.4. Nix does the same substitution.
+# Relax the bun version pin. Cooker bun is 1.4.2; upstream package.json
+# asks for bun@1.4.4 (^1.4.4). Nix does the same substitution.
 sed -i \
 	's/throw new Error(`This script requires bun@/console.warn(`Warning: This script requires bun@/' \
 	packages/script/src/index.ts
@@ -166,18 +166,17 @@ sed -i \
 tar -xf %{S:1}
 tar -xf %{S:3}
 tar -xf %{S:4}
-tar -xf %{S:5}
 
-# --single selects the target whose abi is undefined, which is glibc.
-# On musl, select the musl entry instead. The ?? defaults already name
-# glibc/gnu, and a musl entry carries abi: "musl" so they are not used.
+# --single keeps the glibc target (abi is undefined on that entry).
+# On musl, keep the musl entry instead. The ?? defaults already name
+# glibc/gnu, and a musl entry carries abi: "musl".
 OPENCODE_LIBC_FAMILY="%{libc_family}" python - <<'PY'
 import os
 from pathlib import Path
 p = Path("packages/cli/script/build.ts")
 text = p.read_text()
 for needle in (
-	'return item.abi === undefined',
+	'if (item.abi !== undefined) return false',
 	'item.abi ?? "glibc"',
 	'item.abi ?? "gnu"',
 ):
@@ -185,8 +184,8 @@ for needle in (
 		raise SystemExit(f"build.ts libc define not found: {needle}")
 if os.environ["OPENCODE_LIBC_FAMILY"] == "musl":
 	text = text.replace(
-		'return item.abi === undefined',
-		'return item.abi === "musl"',
+		'if (item.abi !== undefined) return false',
+		'if (item.abi !== "musl") return false',
 		1,
 	)
 	p.write_text(text)
@@ -259,7 +258,7 @@ find node_modules packages -type f ! -name '*.js' ! -name '*.ts' ! -name '*.json
 # Rust vendor for opencode-pty. Extract after the native sweep: the
 # vendor contains winapi import libraries whose checksums must stay
 # intact. Never let rust-toolchain.toml talk to rustup.
-tar -C packages/process-daemon -xf %{S:6}
+tar -C packages/process-daemon -xf %{S:5}
 rm -f packages/process-daemon/rust-toolchain.toml
 
 install -m0644 %{S:2} models-dev-api.json
@@ -314,13 +313,13 @@ PY
 FFF_SO="$PWD/fff-0.10.5/target/release/libfff_c.so"
 test -f "$FFF_SO"
 
-# --- libopentui.so from OpenTUI 0.9.13 ---
+# --- libopentui.so from OpenTUI 0.9.18 ---
 # Yoga is compiled by build.zig with the system c++ (addSystemCxxObject).
 # Zig 0.17's CLI flag is --release=fast, not -Doptimize=ReleaseFast.
 # The AMX-TF32 translate-c skip is in this tree's build.zig.
 # No FFmpeg prefix: the video shim builds with OTV_NO_FFMPEG.
 (
-	cd opentui-zig-0.9.13
+	cd opentui-zig-0.9.18
 %if "%{libc_family}" == "musl"
 %ifarch aarch64
 	zig build --release=fast -Dlibrary-target=aarch64-linux-musl
@@ -335,7 +334,7 @@ test -f "$FFF_SO"
 %endif
 %endif
 )
-OPENTUI_SO=$(find opentui-zig-0.9.13 -name libopentui.so ! -path '*/.zig-cache/*' | head -n1)
+OPENTUI_SO=$(find opentui-zig-0.9.18 -name libopentui.so ! -path '*/.zig-cache/*' | head -n1)
 test -n "$OPENTUI_SO" -a -f "$OPENTUI_SO"
 
 # bun --compile only embeds statically analyzable type:file imports.
@@ -349,7 +348,7 @@ stage_opentui() {
 	cat > "$dest/package.json" <<EOF
 {
   "name": "@opentui/core-linux-%{bun_cpu}%{opentui_pkg_suffix}",
-  "version": "0.9.13",
+  "version": "0.9.18",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -444,97 +443,6 @@ do
 	stage_watcher "$watcher_dest"
 done
 
-# --- Vite natives from source ---
-# JS loaders pick linux-$cpu-gnu vs linux-$cpu-musl by filename only.
-# The file we drop there is compiled against the host libc.
-# Do not set NAPI_RS_NATIVE_LIBRARY_PATH: oxide, rolldown and
-# lightningcss all honor it and would load the wrong addon.
-# cargo-vendor copies are named in the checksum files; deleting them
-# makes cargo --offline refuse the tree.
-find vite-natives -path '*/cargo-vendor/*' -prune -o \
-	\( -name rust-toolchain.toml -o -name rust-toolchain \) \
-	-exec rm -f {} +
-
-(
-	cd vite-natives/rolldown-1.2.5
-	cargo build --release -p rolldown_binding --offline
-)
-ROLLDOWN_SO="$PWD/vite-natives/rolldown-1.2.5/target/release/librolldown_binding.so"
-test -f "$ROLLDOWN_SO"
-
-(
-	cd vite-natives/lightningcss-1.33.0
-	cargo build --release -p lightningcss_node --offline
-)
-LIGHTNING_SO="$PWD/vite-natives/lightningcss-1.33.0/target/release/liblightningcss_node.so"
-test -f "$LIGHTNING_SO"
-# @tailwindcss/node 4.3.3 imports lightningcss 1.32, which Vite's
-# config loads even though Vite itself uses 1.33.
-(
-	cd vite-natives/lightningcss-1.32.0
-	cargo build --release -p lightningcss_node --offline
-)
-LIGHTNING32_SO="$PWD/vite-natives/lightningcss-1.32.0/target/release/liblightningcss_node.so"
-test -f "$LIGHTNING32_SO"
-
-(
-	cd vite-natives/tailwindcss-4.3.3
-	cargo build --release -p tailwind-oxide --offline
-)
-OXIDE_SO="$PWD/vite-natives/tailwindcss-4.3.3/target/release/libtailwind_oxide.so"
-test -f "$OXIDE_SO"
-
-# vite-plugin-pwa -> workbox-build parses with Rollup 4.62. native.js
-# loads dist/rollup.<platform>.node before the optional npm package.
-(
-	cd vite-natives/rollup-4.62.4/rust
-	rm -f bindings_napi/.cargo/config.toml bindings_wasm/.cargo/config.toml
-	cargo build --release -p bindings_napi --offline
-)
-ROLLUP_SO="$PWD/vite-natives/rollup-4.62.4/rust/target/release/libbindings_napi.so"
-test -f "$ROLLUP_SO"
-
-# Stage the freshly built addons where the vendored JS loaders look.
-# x64 glibc rolldown loads ../rolldown-binding.*.node from dist/shared
-# (that is dist/). arm64 and musl load ./ from dist/shared. Both copies
-# are the same file.
-NATIVE_TRIPLE="linux-%{bun_cpu}-%{native_abi}"
-find node_modules packages -path '*/rollup/dist' -type d |
-while IFS= read -r dist; do
-	cp -af "$ROLLUP_SO" "$dist/rollup.${NATIVE_TRIPLE}.node"
-done
-find node_modules packages -path '*/rolldown/package.json' -type f |
-while IFS= read -r pkg; do
-	root=$(dirname "$pkg")
-	mkdir -p "$root/dist" "$root/dist/shared"
-	cp -af "$ROLLDOWN_SO" "$root/dist/rolldown-binding.${NATIVE_TRIPLE}.node"
-	cp -af "$ROLLDOWN_SO" "$root/dist/shared/rolldown-binding.${NATIVE_TRIPLE}.node"
-done
-find node_modules packages -path '*/lightningcss/package.json' -type f |
-while IFS= read -r pkg; do
-	ver=$(python -c 'import json,sys; print(json.load(open(sys.argv[1])).get("version",""))' "$pkg")
-	case "$ver" in
-	1.33.0) cp -af "$LIGHTNING_SO" "$(dirname "$pkg")/lightningcss.${NATIVE_TRIPLE}.node" ;;
-	1.32.0) cp -af "$LIGHTNING32_SO" "$(dirname "$pkg")/lightningcss.${NATIVE_TRIPLE}.node" ;;
-	*) echo "unexpected lightningcss version $ver" >&2; exit 1 ;;
-	esac
-done
-find node_modules packages -path '*/@tailwindcss/oxide/index.js' -type f |
-while IFS= read -r index; do
-	cp -af "$OXIDE_SO" "$(dirname "$index")/tailwindcss-oxide.${NATIVE_TRIPLE}.node"
-done
-test -n "$(find node_modules -path '*/rollup/dist/rollup.'"${NATIVE_TRIPLE}"'.node' -print -quit)"
-test -n "$(find node_modules -name "rolldown-binding.${NATIVE_TRIPLE}.node" -print -quit)"
-test -n "$(find node_modules -path '*/lightningcss@1.32.0*/lightningcss.'"${NATIVE_TRIPLE}"'.node' -print -quit)"
-test -n "$(find node_modules -path '*/lightningcss@1.33.0*/lightningcss.'"${NATIVE_TRIPLE}"'.node' -print -quit)"
-test -n "$(find node_modules -name "tailwindcss-oxide.${NATIVE_TRIPLE}.node" -print -quit)"
-
-# bun's node:wasi is incomplete; run Vite under Node with the .node files.
-if [ -f packages/app/package.json ]; then
-	sed -i 's|"build": "vite build"|"build": "node ./node_modules/vite/bin/vite.js build"|' \
-		packages/app/package.json
-fi
-
 # schema.ts imports prettier. The isolated install links it from
 # packages that format generated sources, not from the cli package.
 if [ ! -e packages/cli/node_modules/prettier ]; then
@@ -551,22 +459,20 @@ fi
 test -f packages/process-daemon/target/release/opencode-pty
 
 cd packages/cli
-# TUI/CLI only. A second pass embeds packages/app/dist (opencode-web).
-# --skip-ripgrep: no network in the build, and the upstream musl binary
-# is not embedded. Both CLIs use rg from PATH.
+# Headless CLI. --skip-web-ui embeds an empty Rune archive so the build
+# does not look for packages/desktop/target/web. --skip-ripgrep: no
+# network, and the upstream musl binary stays out. rg comes from PATH.
+# opencode and opencode-web are this one binary.
 bun --bun ./script/build.ts --single --skip-install --skip-web-ui --skip-ripgrep
-mkdir -p ../../dist-tui
-cp -a dist/cli-*/bin/opencode ../../dist-tui/opencode
+mkdir -p ../../dist-cli
+cp -a dist/cli-*/bin/opencode ../../dist-cli/opencode
 bun --bun ./script/schema.ts "$PWD/schema.json"
-bun --bun ./script/build.ts --single --skip-install --skip-ripgrep
-mkdir -p ../../dist-web
-cp -a dist/cli-*/bin/opencode ../../dist-web/opencode
 cd -
 
 %install
-install -Dm0755 dist-tui/opencode \
+install -Dm0755 dist-cli/opencode \
 	%{buildroot}%{_bindir}/opencode
-install -Dm0755 dist-web/opencode \
+install -Dm0755 dist-cli/opencode \
 	%{buildroot}%{_bindir}/opencode-web
 install -Dm0644 packages/cli/schema.json \
 	%{buildroot}%{_datadir}/opencode/schema.json
@@ -580,7 +486,7 @@ export OPENCODE_DISABLE_AUTOUPDATE=1
 export PATH="%{buildroot}%{_bindir}:/usr/bin:$PATH"
 opencode --version
 opencode-web --version
-opencode-pty --version | grep -q 'opencode-pty 0.6.0 (protocol 9)'
+opencode-pty --version | grep -q 'opencode-pty 0.6.1 (protocol 9)'
 
 %files pty
 %license packages/process-daemon/LICENSE
