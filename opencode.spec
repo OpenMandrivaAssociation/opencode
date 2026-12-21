@@ -59,7 +59,7 @@
 %endif
 
 Name:		opencode
-Version:	2.6.4
+Version:	2.6.6
 Release:	1
 Summary:	Open-source AI coding agent
 Group:		Development/Other

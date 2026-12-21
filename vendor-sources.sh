@@ -21,7 +21,7 @@
 # does not fit there.
 set -euo pipefail
 
-VERSION="${1:-2.6.4}"
+VERSION="${1:-2.6.6}"
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORKDIR=$(mktemp -d -p "${TMPDIR:-$HERE}")
 export TMPDIR="$WORKDIR"
