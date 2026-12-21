@@ -1,7 +1,7 @@
 sources:
   fff-0.10.5-with-vendor.tar.xz: 9cdad6ba96570a4f19e9817ecd97bbeb182f1208
-  opentui-zig-0.9.18.tar.xz: 39e024538ca3798632d0cbbe698c5d3fd5f3cdbd
   opencode-pty-vendor.tar.xz: 6eacadc4569f6a1e7d67f7b373246a59330bfa03
   opencode-2.6.6.tar.gz: 87348e5555d72e608f9d63b5c1a9d064ace0e6ac
   opencode-2.6.6-node_modules.tar.xz: 9c7dfd7b939d845f67f261220299a042e08cfe7f
   models-dev-api.json: 8fd4f64f55fd3e5eda3dea1f379fbd695084ba55
+  opentui-zig-0.9.18.tar.xz: 1e9f8e8aebb5e64caa8d4bfafe3806a8e2ea1914
